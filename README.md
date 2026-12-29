@@ -8,6 +8,14 @@ Download `tv-app.apk` from the [latest release](../../releases/latest) and open
 it on your phone. The first time, connect to the same Wi-Fi as the TV and accept
 the prompt on the TV.
 
+## Quick controls (Android)
+
+While the app is in the background, a notification offers volume and OK buttons,
+so you can use them without opening the app. It appears if the TV was connected
+when you left the app, and goes away when you reopen the app, swipe it away from
+recents, tap Close, or leave the buttons unused for about four hours. Allow
+notifications when asked.
+
 ## Updates
 
 Every push to the main branch builds a signed APK and publishes it as a release.
@@ -24,4 +32,4 @@ npm install
 npx expo start
 ```
 
-Open it with Expo Go. The updater is inactive there.
+Open it with Expo Go. The updater and quick controls are inactive there.

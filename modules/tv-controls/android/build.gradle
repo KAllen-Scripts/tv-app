@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.tvapp'
+version = '1.0.0'
+
+android {
+  namespace "com.tvapp.controls"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Same version as React Native, which already ships it.
+  implementation 'com.squareup.okhttp3:okhttp:4.9.2'
+}
