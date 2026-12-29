@@ -7,12 +7,16 @@ export interface KeyStore {
   set(value: string): Promise<void>;
 }
 
+/** What a second connection needs to reach the TV without pairing again. */
+export type LgSession = { url: string; registration: string };
+
 type Options = {
   /** TV address. `search` is true when the remembered one isn't answering. */
   locate: (search: boolean) => Promise<string | null>;
   keyStore: KeyStore;
   onStatus: (status: ConnectionStatus) => void;
   onError: (message: string) => void;
+  onReady: (session: LgSession) => void;
 };
 
 type Message = {
@@ -72,11 +76,18 @@ const MANIFEST = {
   ],
 };
 
+const registerMessage = (key: string | null) =>
+  JSON.stringify({
+    id: 'register',
+    type: 'register',
+    payload: { pairingType: 'PROMPT', 'client-key': key ?? undefined, manifest: MANIFEST },
+  });
+
 /**
  * LG webOS driver. One socket carries pairing and commands; the TV then hands
  * out a second socket for button presses.
  */
-export function createLgConnection({ locate, keyStore, onStatus, onError }: Options): TvConnection {
+export function createLgConnection({ locate, keyStore, onStatus, onError, onReady }: Options): TvConnection {
   let main: WebSocket | null = null;
   let input: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -115,7 +126,7 @@ export function createLgConnection({ locate, keyStore, onStatus, onError }: Opti
       fail(true, 'No LG TV found on this Wi-Fi');
       return;
     }
-    const key = await keyStore.get().catch(() => null);
+    let key = await keyStore.get().catch(() => null);
     if (mine !== session) return;
     log('connecting to', ip);
 
@@ -138,13 +149,7 @@ export function createLgConnection({ locate, keyStore, onStatus, onError }: Opti
     ws.onopen = () => {
       if (mine !== session) return;
       log('socket open, registering');
-      ws.send(
-        JSON.stringify({
-          id: 'register',
-          type: 'register',
-          payload: { pairingType: 'PROMPT', 'client-key': key ?? undefined, manifest: MANIFEST },
-        })
-      );
+      ws.send(registerMessage(key));
     };
 
     ws.onclose = (event) => {
@@ -166,6 +171,7 @@ export function createLgConnection({ locate, keyStore, onStatus, onError }: Opti
         pairing = false;
         const newKey = msg.payload?.['client-key'];
         if (typeof newKey === 'string' && newKey !== key) {
+          key = newKey;
           keyStore.set(newKey).catch(() => onError('Could not save pairing'));
         }
         onStatus('connecting');
@@ -194,6 +200,7 @@ export function createLgConnection({ locate, keyStore, onStatus, onError }: Opti
           failures = 0;
           log('ready');
           onStatus('connected');
+          onReady({ url: lgUrl(ip), registration: registerMessage(key) });
         };
         buttons.onclose = () => {
           if (mine === session) fail(true);

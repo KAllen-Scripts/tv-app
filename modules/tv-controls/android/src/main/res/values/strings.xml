@@ -1,0 +1,11 @@
+<resources>
+  <string name="tv_controls_channel">TV controls</string>
+  <string name="tv_controls_title">LG TV</string>
+  <string name="tv_controls_ready">Quick controls</string>
+  <string name="tv_controls_unreachable">TV off or unreachable</string>
+  <string name="tv_controls_open_app">Open the app to reconnect</string>
+  <string name="tv_controls_ok">OK</string>
+  <string name="tv_controls_volume_down">Volume down</string>
+  <string name="tv_controls_volume_up">Volume up</string>
+  <string name="tv_controls_close">Close</string>
+</resources>

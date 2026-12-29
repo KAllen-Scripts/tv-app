@@ -1,0 +1,53 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:gravity="center_vertical"
+  android:orientation="horizontal">
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="@string/tv_controls_title" />
+
+    <TextView
+      android:id="@+id/tv_controls_status"
+      style="@style/TextAppearance.Compat.Notification"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1" />
+  </LinearLayout>
+
+  <ImageButton
+    android:id="@+id/tv_controls_volume_down"
+    style="@style/TvControlsButton"
+    android:contentDescription="@string/tv_controls_volume_down"
+    android:src="@drawable/tv_controls_volume_down" />
+
+  <Button
+    android:id="@+id/tv_controls_ok"
+    style="@style/TvControlsButton"
+    android:gravity="center"
+    android:minWidth="0dp"
+    android:padding="0dp"
+    android:stateListAnimator="@null"
+    android:text="@string/tv_controls_ok"
+    android:textColor="#F2F3F7"
+    android:textSize="15sp"
+    android:textStyle="bold" />
+
+  <ImageButton
+    android:id="@+id/tv_controls_volume_up"
+    style="@style/TvControlsButton"
+    android:contentDescription="@string/tv_controls_volume_up"
+    android:src="@drawable/tv_controls_volume_up" />
+</LinearLayout>
