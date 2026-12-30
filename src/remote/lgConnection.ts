@@ -1,3 +1,4 @@
+import { castRequests, type LgRequest } from './lgCast';
 import { lgUrl, openLgSocket } from './lgSocket';
 import type { ConnectionStatus, RemoteKey, TvConnection } from './types';
 
@@ -28,6 +29,7 @@ type Message = {
 
 const CONNECT_TIMEOUT_MS = 6000;
 const RETRY_MS = 5000;
+const REQUEST_TIMEOUT_MS = 8000;
 /** Search the network on the first failure, then only on every Nth. */
 const SEARCH_EVERY = 12;
 
@@ -97,10 +99,42 @@ export function createLgConnection({ locate, keyStore, onStatus, onError, onRead
   // Bumped on every connect/disconnect so events from old sockets are ignored.
   let session = 0;
 
+  type Reply = { resolve: () => void; reject: (error: Error) => void };
+  const replies = new Map<string, Reply>();
+  let requests = 0;
+
+  /** Sends one request to the TV and waits for its answer. */
+  function request({ uri, payload }: LgRequest): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!ready || !main) {
+        reject(new Error('Not connected to the TV'));
+        return;
+      }
+      const id = `request-${++requests}`;
+      const timeout = setTimeout(() => replies.get(id)?.reject(new Error('No reply from TV')), REQUEST_TIMEOUT_MS);
+      const finish = () => {
+        clearTimeout(timeout);
+        replies.delete(id);
+      };
+      replies.set(id, {
+        resolve: () => {
+          finish();
+          resolve();
+        },
+        reject: (error) => {
+          finish();
+          reject(error);
+        },
+      });
+      main.send(JSON.stringify({ id, type: 'request', uri, payload }));
+    });
+  }
+
   function closeAll() {
     session++;
     clearTimeout(timer);
     ready = false;
+    replies.forEach((reply) => reply.reject(new Error('Lost the connection to the TV')));
     main?.close();
     input?.close();
     main = null;
@@ -163,7 +197,14 @@ export function createLgConnection({ locate, keyStore, onStatus, onError, onRead
       const msg: Message = JSON.parse(String(event.data));
       log('message', msg.id, msg.type, msg.error ?? '', Object.keys(msg.payload ?? {}).join());
 
-      if (msg.type === 'error') {
+      const reply = msg.id ? replies.get(msg.id) : undefined;
+      if (reply) {
+        if (msg.type === 'error' || msg.payload?.returnValue === false) {
+          reply.reject(new Error(`TV said: ${msg.error ?? msg.payload?.errorText ?? 'no'}`));
+        } else {
+          reply.resolve();
+        }
+      } else if (msg.type === 'error') {
         if (msg.id === 'register') fail(false, 'Pairing was not accepted');
         else if (msg.id === 'input') fail(false, `TV refused button control: ${msg.error}`);
         else onError(`TV said: ${msg.error}`);
@@ -231,6 +272,21 @@ export function createLgConnection({ locate, keyStore, onStatus, onError, onRead
       }
       input.send(`type:button\nname:${name}\n\n`);
       return true;
+    },
+    async cast(item) {
+      const mine = session;
+      let refusal: unknown;
+      for (const attempt of castRequests(item)) {
+        try {
+          return await request(attempt);
+        } catch (error) {
+          log('cast attempt failed:', attempt.uri, error);
+          // Don't replay it on a new connection.
+          if (mine !== session) throw error;
+          refusal = error;
+        }
+      }
+      throw refusal;
     },
   };
 }

@@ -16,6 +16,16 @@ when you left the app, and goes away when you reopen the app, swipe it away from
 recents, tap Close, or leave the buttons unused for about four hours. Allow
 notifications when asked.
 
+## Casting (Android)
+
+In a browser, tap Share and choose TV App, or tap the TV icon in the app and
+paste a link. The app opens the page, lists the videos it loads and sends the one
+you pick to the TV, which plays it by itself. Some pages only load their video
+once you press play. YouTube links open in the TV's YouTube app.
+
+Copy-protected services such as Netflix don't work, and sites that need a login
+often don't, because the TV fetches the video without your session.
+
 ## Updates
 
 Every push to the main branch builds a signed APK and publishes it as a release.
@@ -32,4 +42,5 @@ npm install
 npx expo start
 ```
 
-Open it with Expo Go. The updater and quick controls are inactive there.
+Open it with Expo Go. The updater, quick controls, sharing to
+the app and finding videos on a page are inactive there.

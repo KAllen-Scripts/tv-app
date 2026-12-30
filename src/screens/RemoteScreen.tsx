@@ -6,6 +6,8 @@ import { DPad } from '../components/DPad';
 import { Touchpad } from '../components/Touchpad';
 import { Rocker } from '../components/Rocker';
 import { RemoteButton } from '../components/RemoteButton';
+import { CastScreen } from '../cast/CastScreen';
+import { useSharedLink } from '../cast/useSharedLink';
 import { useTv } from '../remote/useTv';
 import type { ConnectionStatus, RemoteKey } from '../remote/types';
 import { UpdateBanner } from '../update/UpdateBanner';
@@ -17,6 +19,8 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export function RemoteScreen() {
   const [lastKey, setLastKey] = useState<RemoteKey | null>(null);
   const [mode, setMode] = useState<NavMode>('buttons');
+  const [castOpen, setCastOpen] = useState(false);
+  const shared = useSharedLink();
   const { tv, status, error } = useTv();
 
   const send = useCallback((key: RemoteKey) => {
@@ -47,6 +51,13 @@ export function RemoteScreen() {
               </Text>
             </Pressable>
           </View>
+          <RemoteButton
+            accessibilityLabel="Cast a video"
+            onPress={() => setCastOpen(true)}
+            style={styles.cast}
+          >
+            <Ionicons name="tv-outline" size={24} color={colors.text} />
+          </RemoteButton>
           <RemoteButton
             accessibilityLabel="Power"
             onPress={() => send('POWER')}
@@ -115,6 +126,20 @@ export function RemoteScreen() {
           <MediaKey icon="play-forward" label="Fast forward" onPress={() => send('FAST_FORWARD')} />
         </View>
       </ScrollView>
+
+      {(castOpen || shared.link !== null) && (
+        <CastScreen
+          // A new share starts over.
+          key={shared.link}
+          initialLink={shared.link}
+          tv={tv}
+          status={status}
+          onClose={() => {
+            setCastOpen(false);
+            shared.clear();
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -178,6 +203,7 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: spacing.sm },
   statusText: { color: colors.textMuted, fontSize: 13, flexShrink: 1 },
+  cast: { width: 56, height: 56, borderRadius: 28, marginRight: spacing.sm },
   power: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.power },
 
   segment: {

@@ -25,10 +25,21 @@ export type RemoteKey =
 /** 'pairing' means the TV is showing its allow prompt. */
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'pairing' | 'connected';
 
+/** Something the TV can fetch and show by itself. */
+export type CastItem =
+  | { kind: 'video'; url: string; mimeType: string; title: string }
+  | { kind: 'youtube'; id: string }
+  | { kind: 'page'; url: string };
+
 /** What a TV driver has to provide. The UI only talks to this. */
 export interface TvConnection {
   connect(): void;
   disconnect(): void;
   /** Returns false if the TV isn't connected and the key was dropped. */
   sendKey(key: RemoteKey): boolean;
+  /**
+   * Resolves once the TV accepts the request, which doesn't guarantee that it
+   * can play it. Rejects with a message to show.
+   */
+  cast(item: CastItem): Promise<void>;
 }
